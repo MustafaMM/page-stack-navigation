@@ -3,32 +3,44 @@ Tags: navigation, menu, animation, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A global category header with animated, three-column page-stack flyouts.
+A WordPress header with animated, three-column page-stack flyouts.
 
 == Description ==
 
-Page Stack Navigation renders a horizontal category header on every front-end page, including Elementor Canvas layouts. Its header buttons do not navigate. Instead, each button moves the visible page into a dimensional stack and reveals its own three-column option panel.
+Page Stack Navigation renders a horizontal header on the selected page or across the site, including Elementor Canvas pages. Menu items with children move the page into a stack and open a three-column flyout. Child items and top-level items without children follow their WordPress menu links.
 
 While a flyout is open, the site header disappears and a single close control remains in the top-left corner. Closing reverses the animation, restores the page, and returns keyboard focus to the initiating header button.
 
-Site owners can build a hierarchical WordPress menu: top-level items become header buttons and direct child items become flyout options. URLs are intentionally ignored in this demonstration release. When no menu exists, seven distinct demonstration categories and option sets are supplied automatically.
+Site owners can edit labels, destinations, and hierarchy under Appearance > Menus, and adjust the header and flyout colors under Appearance > Page Stack Navigation.
 
 == Installation ==
 
 1. Upload and activate the plugin.
 2. Open Appearance > Page Stack Navigation.
-3. Select a hierarchical WordPress menu or leave the demonstration menu enabled.
-4. Manage button and option labels through Appearance > Menus.
+3. Select the display page and the WordPress menu, then enable the header.
+4. Manage the navigation through Appearance > Menus.
 
 == Accessibility ==
 
 The flyout uses native buttons, restores focus after closing, traps keyboard focus while open, supports Escape, and respects reduced-motion preferences.
 
 == Changelog ==
+
+= 1.4.2 =
+* Reserved existing scrollbar space during the stack animation on desktop.
+
+= 1.4.1 =
+* Preserved the visible page and nested scroll positions when opening the stack.
+* Coordinated the desktop header, page card, and flyout transitions.
+* Displayed menu items with a placeholder URL as plain text until their destination exists.
+
+= 1.4.0 =
+* Added page targeting and working WordPress menu links.
+* Added focus handling for flyout links, mobile dismissal, and same-page navigation.
 
 = 1.3.1 =
 * Scoped button styling so theme-wide button rules cannot alter the navigation controls.

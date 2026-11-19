@@ -8,7 +8,7 @@
 	--cpsn-flyout-accent: #c8a96b;
 	--cpsn-panel: #26272d;
 	--cpsn-duration: 520ms;
-	--cpsn-stack-y: clamp(360px, 58vh, 580px);
+	--cpsn-stack-y: min(clamp(360px, 58vh, 580px), 82svh);
 	--cpsn-ease: cubic-bezier(0.6, 0, 0.4, 1);
 }
 
@@ -143,7 +143,7 @@ html.cpsn-closing #wpadminbar {
 	list-style: none !important;
 }
 
-#cpsn-root button.cpsn__trigger {
+#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link) {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -170,7 +170,7 @@ html.cpsn-closing #wpadminbar {
 	cursor: pointer;
 }
 
-#cpsn-root button.cpsn__trigger::before {
+#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link)::before {
 	position: absolute;
 	right: 0;
 	bottom: 0;
@@ -193,14 +193,14 @@ html.cpsn-closing #wpadminbar {
 	transform: rotate(45deg);
 }
 
-#cpsn-root button.cpsn__trigger:hover::before,
-#cpsn-root button.cpsn__trigger:focus-visible::before,
+#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link):hover::before,
+#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link):focus-visible::before,
 #cpsn-root button.cpsn__trigger[aria-expanded='true']::before {
 	transform: scaleX(1);
 	transform-origin: left center;
 }
 
-#cpsn-root button.cpsn__trigger:focus-visible,
+#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link):focus-visible,
 .cpsn__brand-link:focus-visible,
 .cpsn__brand .custom-logo-link:focus-visible,
 #cpsn-root button.cpsn__mobile-toggle:focus-visible {
@@ -209,7 +209,7 @@ html.cpsn-closing #wpadminbar {
 }
 
 #cpsn-root button.cpsn__close:focus-visible,
-#cpsn-root button.cpsn__option:focus-visible {
+#cpsn-root a.cpsn__option:focus-visible {
 	outline: 2px solid var(--cpsn-flyout-accent);
 	outline-offset: 4px;
 }
@@ -407,8 +407,11 @@ html.cpsn-open .cpsn__flyout-panel.is-active {
 	margin-top: clamp(24px, 4vh, 38px);
 }
 
-#cpsn-root button.cpsn__option {
+#cpsn-root .cpsn__option {
 	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	min-height: 48px;
 	margin: 0;
 	padding: 10px 0;
@@ -425,11 +428,11 @@ html.cpsn-open .cpsn__flyout-panel.is-active {
 	letter-spacing: 0.08em;
 	line-height: 1.25;
 	text-align: center;
+	text-decoration: none;
 	text-transform: uppercase;
-	cursor: default;
 }
 
-#cpsn-root button.cpsn__option::after {
+#cpsn-root a.cpsn__option::after {
 	position: absolute;
 	right: 35%;
 	bottom: 4px;
@@ -442,8 +445,8 @@ html.cpsn-open .cpsn__flyout-panel.is-active {
 	transition: opacity 180ms ease, transform 220ms ease;
 }
 
-#cpsn-root button.cpsn__option:hover::after,
-#cpsn-root button.cpsn__option:focus-visible::after {
+#cpsn-root a.cpsn__option:hover::after,
+#cpsn-root a.cpsn__option:focus-visible::after {
 	opacity: 1;
 	transform: scaleX(1);
 }
@@ -467,8 +470,10 @@ html.cpsn-has-card.cpsn-closing .cpsn__stage {
 .cpsn__card {
 	position: absolute;
 	inset: 0;
+	inset-block-start: var(--cpsn-card-top, 0px);
 	z-index: 3;
 	overflow: hidden;
+	overflow-anchor: none;
 	background: #fff;
 	box-shadow: 0 -16px 60px rgb(0 0 0 / 0%);
 	pointer-events: auto;
@@ -479,17 +484,14 @@ html.cpsn-has-card.cpsn-closing .cpsn__stage {
 }
 
 .cpsn__card-content {
-	position: absolute;
-	top: 0;
-	right: 0;
-	left: 0;
+	position: relative;
+	display: flow-root;
 	width: 100%;
-	will-change: transform;
 }
 
 html.cpsn-open .cpsn__card {
 	box-shadow: 0 -18px 70px rgb(0 0 0 / 28%);
-	transform: translate3d(0, var(--cpsn-stack-y), -165px);
+	transform: translate3d(0, calc(var(--cpsn-stack-y) - var(--cpsn-card-top, 0px)), -165px);
 }
 
 .cpsn__stack-layer {
@@ -533,6 +535,39 @@ html.cpsn-open .cpsn__stack-layer--middle {
 .cpsn__placeholder {
 	width: 100%;
 	pointer-events: none;
+}
+
+@media (min-width: 961px) {
+	html.cpsn-lock.cpsn-reserve-scrollbar {
+		scrollbar-gutter: stable;
+	}
+
+	.cpsn {
+		--cpsn-ease: cubic-bezier(0.24, 0.72, 0.25, 1);
+	}
+
+	.cpsn__flyout-panel {
+		transition: opacity calc(var(--cpsn-duration) * 0.46) ease, transform calc(var(--cpsn-duration) * 0.72) var(--cpsn-ease);
+	}
+
+	html.cpsn-open .cpsn__flyout-panel.is-active {
+		transition-delay: calc(var(--cpsn-duration) * 0.16);
+	}
+
+	html.cpsn-closing .cpsn__topbar {
+		visibility: visible;
+		opacity: 1;
+		transform: translateY(0);
+		transition:
+			opacity calc(var(--cpsn-duration) * 0.62) ease calc(var(--cpsn-duration) * 0.36),
+			transform calc(var(--cpsn-duration) * 0.62) var(--cpsn-ease) calc(var(--cpsn-duration) * 0.36);
+	}
+
+	html.cpsn-closing #wpadminbar {
+		visibility: visible;
+		opacity: 1;
+		transition: opacity calc(var(--cpsn-duration) * 0.42) ease calc(var(--cpsn-duration) * 0.55);
+	}
 }
 
 @media (max-width: 960px) {
@@ -579,7 +614,7 @@ html.cpsn-open .cpsn__stack-layer--middle {
 		padding: 12px 20px 20px !important;
 	}
 
-	#cpsn-root button.cpsn__trigger {
+	#cpsn-root :is(button.cpsn__trigger, a.cpsn__nav-link) {
 		display: flex;
 		justify-content: space-between;
 		width: 100%;
@@ -590,7 +625,7 @@ html.cpsn-open .cpsn__stack-layer--middle {
 
 @media (max-width: 700px) {
 	:root {
-		--cpsn-stack-y: clamp(410px, 70vh, 560px);
+		--cpsn-stack-y: min(clamp(410px, 70vh, 560px), 84svh);
 	}
 
 	#cpsn-root button.cpsn__close {
@@ -608,7 +643,7 @@ html.cpsn-open .cpsn__stack-layer--middle {
 		margin-top: 20px;
 	}
 
-	#cpsn-root button.cpsn__option {
+	#cpsn-root .cpsn__option {
 		min-height: 43px;
 		font-size: 13px;
 	}
@@ -619,7 +654,7 @@ html.cpsn-open .cpsn__stack-layer--middle {
 	}
 
 	html.cpsn-open .cpsn__card {
-		transform: translate3d(0, var(--cpsn-stack-y), -120px);
+		transform: translate3d(0, calc(var(--cpsn-stack-y) - var(--cpsn-card-top, 0px)), -120px);
 	}
 }
 
@@ -630,6 +665,14 @@ html.cpsn-open .cpsn__stack-layer--middle {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.cpsn__stage {
+		display: none;
+	}
+
+	.cpsn__flyout-shell {
+		height: 100%;
+	}
+
 	.cpsn__topbar,
 	.cpsn__backdrop,
 	#cpsn-root button.cpsn__close,

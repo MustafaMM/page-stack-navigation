@@ -1,9 +1,8 @@
 <?php
 /**
  * Plugin Name: Page Stack Navigation
- * Plugin URI:  https://example.com/
- * Description: A global category header with animated, three-column page-stack flyouts.
- * Version:     1.3.1
+ * Description: A WordPress header with animated, three-column page-stack flyouts.
+ * Version:     1.4.2
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: page-stack-navigation
@@ -16,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class CPSN_Page_Stack_Navigation {
-	const VERSION    = '1.3.1';
+	const VERSION    = '1.4.2';
 	const OPTION_KEY = 'cpsn_options';
 	const MENU_SLUG  = 'cpsn_page_stack';
 
@@ -37,6 +36,7 @@ final class CPSN_Page_Stack_Navigation {
 		return array(
 			'enabled'           => '1',
 			'menu_id'           => '0',
+			'page_id'           => '0',
 			'replace_header'    => '1',
 			'header_background' => '#ffffff',
 			'header_text'       => '#111111',
@@ -59,9 +59,14 @@ final class CPSN_Page_Stack_Navigation {
 		register_nav_menu( self::MENU_SLUG, __( 'Page Stack Header Menu', 'page-stack-navigation' ) );
 	}
 
+	private static function should_render( $options ) {
+		return ! is_admin() && ! empty( $options['enabled'] ) && ! isset( $_GET['elementor-preview'] )
+			&& ( ! absint( $options['page_id'] ) || is_page( absint( $options['page_id'] ) ) );
+	}
+
 	public static function body_classes( $classes ) {
 		$options = self::options();
-		if ( ! empty( $options['enabled'] ) ) {
+		if ( self::should_render( $options ) ) {
 			$classes[] = 'cpsn-enabled';
 			if ( ! empty( $options['replace_header'] ) ) {
 				$classes[] = 'cpsn-replace-theme-header';
@@ -72,7 +77,7 @@ final class CPSN_Page_Stack_Navigation {
 
 	public static function enqueue_assets() {
 		$options = self::options();
-		if ( is_admin() || empty( $options['enabled'] ) ) {
+		if ( ! self::should_render( $options ) ) {
 			return;
 		}
 
@@ -177,29 +182,31 @@ final class CPSN_Page_Stack_Navigation {
 		}
 
 		$groups = array();
-		foreach ( $top_level as $index => $item ) {
-			$option_titles = array();
-			if ( ! empty( $children[ $item->ID ] ) ) {
-				foreach ( $children[ $item->ID ] as $child ) {
-					$option_titles[] = $child->title;
-				}
-			} else {
-				$demo          = $demos[ $index % count( $demos ) ];
-				$option_titles = $demo['options'];
-			}
-
+		foreach ( $top_level as $item ) {
 			$groups[] = array(
 				'title'   => $item->title,
-				'options' => $option_titles,
+				'item'    => $item,
+				'options' => $children[ $item->ID ] ?? array(),
 			);
 		}
 
 		return ! empty( $groups ) ? $groups : $demos;
 	}
 
+	private static function render_menu_link( $item, $class ) {
+		$url = esc_url( $item->url );
+		if ( '' === $url || '#' === $url ) {
+			printf( '<span class="%s">%s</span>', esc_attr( $class ), esc_html( $item->title ) );
+			return;
+		}
+		?>
+		<a class="<?php echo esc_attr( $class ); ?>" href="<?php echo $url; // Escaped above. ?>"<?php if ( '_blank' === $item->target ) : ?> target="_blank" rel="noopener"<?php endif; ?>><?php echo esc_html( $item->title ); ?></a>
+		<?php
+	}
+
 	public static function render_interface() {
 		$options = self::options();
-		if ( self::$rendered || is_admin() || empty( $options['enabled'] ) ) {
+		if ( self::$rendered || ! self::should_render( $options ) ) {
 			return;
 		}
 
@@ -218,10 +225,16 @@ final class CPSN_Page_Stack_Navigation {
 						<?php endif; ?>
 					</div>
 
-					<nav id="cpsn-trigger-menu" class="cpsn__trigger-nav" aria-label="<?php esc_attr_e( 'Explore', 'page-stack-navigation' ); ?>">
+					<nav id="cpsn-trigger-menu" class="cpsn__trigger-nav" aria-label="<?php esc_attr_e( 'Main navigation', 'page-stack-navigation' ); ?>">
 						<ul class="cpsn__trigger-list">
 							<?php foreach ( $groups as $index => $group ) : ?>
-								<li><button type="button" class="cpsn__trigger" aria-expanded="false" aria-controls="cpsn-panel-<?php echo esc_attr( $index ); ?>" data-cpsn-panel="cpsn-panel-<?php echo esc_attr( $index ); ?>"><?php echo esc_html( $group['title'] ); ?></button></li>
+								<li>
+									<?php if ( ! empty( $group['options'] ) ) : ?>
+										<button type="button" class="cpsn__trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cpsn-panel-<?php echo esc_attr( $index ); ?>" data-cpsn-panel="cpsn-panel-<?php echo esc_attr( $index ); ?>"><?php echo esc_html( $group['title'] ); ?></button>
+									<?php else : ?>
+										<?php self::render_menu_link( $group['item'], 'cpsn__nav-link' ); ?>
+									<?php endif; ?>
+								</li>
 							<?php endforeach; ?>
 						</ul>
 					</nav>
@@ -233,16 +246,23 @@ final class CPSN_Page_Stack_Navigation {
 			</header>
 
 			<div class="cpsn__backdrop" aria-hidden="true"></div>
-			<div class="cpsn__flyout" aria-hidden="true">
+			<div class="cpsn__flyout" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Navigation', 'page-stack-navigation' ); ?>" aria-hidden="true" inert>
 				<button class="cpsn__close" type="button" aria-label="<?php esc_attr_e( 'Close menu', 'page-stack-navigation' ); ?>"><span></span><span></span></button>
 				<div class="cpsn__flyout-shell">
 					<?php foreach ( $groups as $index => $group ) : ?>
+						<?php if ( empty( $group['options'] ) ) : ?>
+							<?php continue; ?>
+						<?php endif; ?>
 						<section id="cpsn-panel-<?php echo esc_attr( $index ); ?>" class="cpsn__flyout-panel" aria-hidden="true" aria-labelledby="cpsn-panel-title-<?php echo esc_attr( $index ); ?>">
 							<p class="cpsn__eyebrow"><?php esc_html_e( 'Explore', 'page-stack-navigation' ); ?></p>
 							<h2 id="cpsn-panel-title-<?php echo esc_attr( $index ); ?>" class="cpsn__flyout-title"><?php echo esc_html( $group['title'] ); ?></h2>
 							<div class="cpsn__option-grid">
-								<?php foreach ( $group['options'] as $option_title ) : ?>
-									<button type="button" class="cpsn__option"><?php echo esc_html( $option_title ); ?></button>
+								<?php foreach ( $group['options'] as $option ) : ?>
+									<?php if ( is_object( $option ) ) : ?>
+										<?php self::render_menu_link( $option, 'cpsn__option' ); ?>
+									<?php else : ?>
+										<span class="cpsn__option"><?php echo esc_html( $option ); ?></span>
+									<?php endif; ?>
 								<?php endforeach; ?>
 							</div>
 						</section>
@@ -288,6 +308,7 @@ final class CPSN_Page_Stack_Navigation {
 		return array(
 			'enabled'           => empty( $input['enabled'] ) ? '0' : '1',
 			'menu_id'           => isset( $input['menu_id'] ) ? (string) absint( $input['menu_id'] ) : '0',
+			'page_id'           => isset( $input['page_id'] ) ? (string) absint( $input['page_id'] ) : '0',
 			'replace_header'    => empty( $input['replace_header'] ) ? '0' : '1',
 			'header_background' => self::sanitize_color( $input['header_background'] ?? '', $defaults['header_background'] ),
 			'header_text'       => self::sanitize_color( $input['header_text'] ?? '', $defaults['header_text'] ),
@@ -324,7 +345,7 @@ final class CPSN_Page_Stack_Navigation {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Page Stack Navigation', 'page-stack-navigation' ); ?></h1>
-			<p><?php esc_html_e( 'Top-level menu items become non-navigating header buttons. Their child items become the options in each three-column flyout. When no menu is selected, the demonstration categories are shown.', 'page-stack-navigation' ); ?></p>
+			<p><?php esc_html_e( 'Menu items with children open a three-column flyout. Child items and top-level items without children link to their menu URLs.', 'page-stack-navigation' ); ?></p>
 			<p><a class="button" href="<?php echo esc_url( admin_url( 'nav-menus.php?action=edit&menu=0' ) ); ?>"><?php esc_html_e( 'Manage menu structure', 'page-stack-navigation' ); ?></a></p>
 
 			<form method="post" action="options.php">
@@ -332,7 +353,11 @@ final class CPSN_Page_Stack_Navigation {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Status', 'page-stack-navigation' ); ?></th>
-						<td><label><input type="checkbox" name="<?php echo esc_attr( self::OPTION_KEY ); ?>[enabled]" value="1" <?php checked( $options['enabled'], '1' ); ?>> <?php esc_html_e( 'Enable the global header and flyouts', 'page-stack-navigation' ); ?></label></td>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( self::OPTION_KEY ); ?>[enabled]" value="1" <?php checked( $options['enabled'], '1' ); ?>> <?php esc_html_e( 'Enable the header and flyouts', 'page-stack-navigation' ); ?></label></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="cpsn-page-id"><?php esc_html_e( 'Display on', 'page-stack-navigation' ); ?></label></th>
+						<td><?php wp_dropdown_pages( array( 'id' => 'cpsn-page-id', 'name' => self::OPTION_KEY . '[page_id]', 'selected' => absint( $options['page_id'] ), 'show_option_none' => __( 'Entire site', 'page-stack-navigation' ), 'option_none_value' => '0' ) ); ?></td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="cpsn-menu-id"><?php esc_html_e( 'Header menu', 'page-stack-navigation' ); ?></label></th>
@@ -343,7 +368,6 @@ final class CPSN_Page_Stack_Navigation {
 									<option value="<?php echo esc_attr( $menu->term_id ); ?>" <?php selected( absint( $options['menu_id'] ), absint( $menu->term_id ) ); ?>><?php echo esc_html( $menu->name ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<p class="description"><?php esc_html_e( 'URLs are intentionally ignored in this demonstration version; buttons and options do not redirect.', 'page-stack-navigation' ); ?></p>
 						</td>
 					</tr>
 					<tr>
